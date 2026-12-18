@@ -3,6 +3,7 @@ package io.emeraldpay.api;
 import io.emeraldpay.api.proto.AuthGrpc;
 import io.emeraldpay.impl.AuthHolder;
 import io.emeraldpay.impl.AuthInterceptor;
+import io.emeraldpay.impl.JwtCredentials;
 import io.emeraldpay.impl.TokenCredentials;
 import io.grpc.Channel;
 
@@ -19,6 +20,7 @@ public class EmeraldCredentials {
         private boolean autoConnect = false;
         private boolean waitForAuth = false;
         private String secretToken;
+        private String jwt;
 
         /**
          * Authenticate on Emerald API using the provided secret token
@@ -27,7 +29,26 @@ public class EmeraldCredentials {
          * @return builder
          */
         public EmeraldCredentials.Builder withAuthToken(String secret) {
+            if (jwt != null) {
+                throw new IllegalStateException("Cannot set auth token when a JWT is already set");
+            }
             this.secretToken = secret;
+            return this;
+        }
+
+        /**
+         * Authenticate on Emerald API with a JWT obtained elsewhere, instead of getting one with a secret token.
+         * The JWT is not refreshed.
+         *
+         * @param jwt the JWT itself, without the <code>Bearer </code> prefix
+         * @return builder
+         * @see JwtCredentials
+         */
+        public EmeraldCredentials.Builder withJwt(String jwt) {
+            if (secretToken != null) {
+                throw new IllegalStateException("Cannot set a JWT when an auth token is already set");
+            }
+            this.jwt = jwt;
             return this;
         }
 
@@ -72,10 +93,10 @@ public class EmeraldCredentials {
 
         /**
          *
-         * @return true if the credentials are configured with a token, false otherwise
+         * @return true if the credentials are configured with a token or a JWT, false otherwise
          */
         public boolean hasToken() {
-            return secretToken != null;
+            return secretToken != null || jwt != null;
         }
 
         /**
@@ -85,12 +106,13 @@ public class EmeraldCredentials {
          * @return an instance of the authentication interceptor, or null if no authentication is configured
          */
         public AuthInterceptor build(Channel channel) {
-            AuthInterceptor authInterceptor = null;
             if (secretToken != null) {
-                AuthHolder holder = new AuthHolder(getOrCreateCredentials(channel));
-                authInterceptor = new AuthInterceptor(holder);
+                return new AuthInterceptor(new AuthHolder(getOrCreateCredentials(channel)));
             }
-            return authInterceptor;
+            if (jwt != null) {
+                return new AuthInterceptor(new AuthHolder(new JwtCredentials(jwt)));
+            }
+            return null;
         }
     }
 
