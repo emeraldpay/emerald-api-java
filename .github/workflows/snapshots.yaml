@@ -44,8 +44,8 @@ jobs:
       - name: Authenticate to GCP
         uses: google-github-actions/auth@v3
         with:
-          project_id: ${{ secrets.GCP_PROJECT_ID }}
-          credentials_json: ${{ secrets.GCP_ARTIFACTS_KEY }}
+          project_id: ${{ secrets.GCP_MAVEN_PROJECT_ID }}
+          credentials_json: ${{ secrets.GCP_MAVEN_ARTIFACTS_KEY }}
         if: steps.find_is_snapshot.outputs.IS_SNAPSHOT == 'true'
 
       - name: Upload to GCP
